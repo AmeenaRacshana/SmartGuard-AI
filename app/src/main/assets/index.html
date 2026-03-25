@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartGuard | Civic-Health Platform</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+    
+    <!-- Icons -->
+    <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="css/style.css">
+    
+    <!-- Chart.js & Leaflet JS -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    
+    <!-- PWA Setup -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#00f2fe">
+    <script>
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js')
+            .then(() => console.log("SmartGuard PWA Installed Successfully!"));
+        }
+    </script>
+</head>
+<body class="dark-theme">
+    
+    <!-- Background Elements -->
+    <div class="bg-orb orb-1"></div>
+    <div class="bg-orb orb-2"></div>
+    <div class="bg-mesh"></div>
+
+    <!-- Authentication Overlay -->
+    <div id="auth-overlay" class="auth-container fade-in">
+        <div class="glass-panel auth-box" style="border: 1px solid rgba(0,242,254,0.4); box-shadow: 0 0 40px rgba(0,242,254,0.1), inset 0 0 20px rgba(0, 0, 0, 0.8); position: relative; overflow: hidden; padding-top: 40px;">
+            <div style="position: absolute; top: 0; left: 0; width: 100%; height: 4px; background: linear-gradient(90deg, transparent, #00f2fe, transparent); animation: sweep 2s infinite linear;"></div>
+            
+            <div style="text-align: center; margin-bottom: 24px;">
+                <i class='bx bx-fingerprint bx-tada' style="font-size: 40px; color: var(--accent-gold); text-shadow: 0 0 15px rgba(246, 211, 101, 0.5); margin-bottom: 10px;"></i>
+                <div class="brand auth-brand" style="justify-content: center; margin-bottom: 5px;">
+                    <i class='bx bx-radar logo-icon bx-spin' style="color: #00f2fe; text-shadow: 0 0 15px #00f2fe;"></i>
+                    <h1 style="letter-spacing: 2px;">PROJECT SENTINEL</h1>
+                </div>
+                <div style="font-family: monospace; font-size: 10px; color: var(--accent-gold); letter-spacing: 1px; text-transform: uppercase;">
+                    <i class='bx bx-check-shield'></i> Aadhaar AUA Authenticated Gateway
+                </div>
+            </div>
+            
+            <h3 style="text-align: center; margin-bottom: 24px; color: var(--text-main); font-size: 12px; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 15px; letter-spacing: 1px;"><i class='bx bx-lock-alt' style="color:var(--accent-red);"></i> SECURE AUTHORIZED ACCESS ONLY</h3>
+            
+            <!-- Step 1: DOMAIN SELECTION -->
+            <div id="auth-step-domain">
+                <label style="color: #fff; font-size: 11px; font-weight:bold; text-transform: uppercase; padding-bottom:8px; border-bottom:1px solid rgba(255,255,255,0.1); margin-bottom:20px; display:block; letter-spacing: 1px; text-align: center;">Select Matrix Sector</label>
+                <div class="role-grid">
+                    <button class="role-grid-btn domain-btn" data-domain="official" style="border-color: rgba(255,8,68,0.5); box-shadow: inset 0 0 10px rgba(255,8,68,0.1); transition: 0.3s;" onmouseover="this.style.background='rgba(255,8,68,0.1)'" onmouseout="this.style.background='var(--glass-bg)'">
+                        <i class='bx bx-radar' style="color: var(--accent-red);"></i> Command Official
+                    </button>
+                    <button class="role-grid-btn domain-btn" data-domain="worker" style="border-color: rgba(0,242,96,0.5); box-shadow: inset 0 0 10px rgba(0,242,96,0.1); transition: 0.3s;" onmouseover="this.style.background='rgba(0,242,96,0.1)'" onmouseout="this.style.background='var(--glass-bg)'">
+                        <i class='bx bx-hard-hat' style="color: var(--accent-green);"></i> Field Worker
+                    </button>
+                    <button class="role-grid-btn domain-btn" data-domain="citizen" style="border-color: rgba(0,242,254,0.5); box-shadow: inset 0 0 10px rgba(0,242,254,0.1); transition: 0.3s;" onmouseover="this.style.background='rgba(0,242,254,0.1)'" onmouseout="this.style.background='var(--glass-bg)'">
+                        <i class='bx bx-user' style="color: #00f2fe;"></i> Citizen Portal
+                    </button>
+                </div>
+            </div>
+
+            <!-- Step 2: CREDENTIALS (Dynamic) -->
+            <div id="auth-step-credentials" style="display: none;">
+                
+                <!-- Official Inputs -->
+                <div id="cred-official" style="display: none;">
+                    <label style="color: var(--accent-red); font-size: 11px; font-weight: bold; text-transform: uppercase; letter-spacing: 1px;">City ID (e.g. LKO-001) <i class='bx bx-id-card'></i></label>
+                    <input type="text" id="login-off-id" placeholder="LKO-XXXX" class="auth-input" style="font-family: monospace; text-transform: uppercase; margin-top: 8px; margin-bottom: 16px;">
+                    <label style="color: var(--accent-red); font-size: 11px; font-weight: bold; text-transform: uppercase; letter-spacing: 1px;">City Password <i class='bx bx-lock'></i></label>
+                    <input type="password" id="login-off-pass" placeholder="••••••••" class="auth-input" style="font-family: monospace; letter-spacing: 5px; margin-top: 8px;">
+                </div>
+
+                <!-- Worker Inputs -->
+                <div id="cred-worker" style="display: none;">
+                    <label style="color: var(--accent-green); font-size: 11px; font-weight: bold; text-transform: uppercase; letter-spacing: 1px;">Safai Worker ID <i class='bx bx-badge'></i></label>
+                    <input type="text" id="login-work-id" placeholder="UP-W809" class="auth-input" style="font-family: monospace; text-transform: uppercase; margin-top: 8px; margin-bottom: 16px;">
+                    <label style="color: var(--accent-green); font-size: 11px; font-weight: bold; text-transform: uppercase; letter-spacing: 1px;">Date of Birth <i class='bx bx-calendar'></i></label>
+                    <input type="date" id="login-work-dob" class="auth-input" style="font-family: monospace; margin-top: 8px; color-scheme: dark;">
+                </div>
+
+                <!-- Citizen Inputs -->
+                <div id="cred-citizen" style="display: none;">
+                    <label style="color: #00f2fe; font-size: 11px; font-weight: bold; text-transform: uppercase; letter-spacing: 1px;">Mobile Number <i class='bx bx-mobile'></i></label>
+                    <input type="tel" id="login-cit-phone" placeholder="9876543210" class="auth-input" maxlength="10" oninput="this.value=this.value.replace(/[^0-9]/g,'')" style="font-family: monospace; margin-top: 8px; margin-bottom: 16px;">
+                    <label style="color: #00f2fe; font-size: 11px; font-weight: bold; text-transform: uppercase; letter-spacing: 1px;">Secure OTP <i class='bx bx-key'></i></label>
+                    <input type="number" id="login-cit-otp" placeholder="••••" class="auth-input" maxlength="4" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,4)" style="letter-spacing: 15px; font-family: monospace; margin-top: 8px; text-align: center;">
+                </div>
+
+                <div style="display: flex; gap: 12px; margin-top: 24px;">
+                    <button class="report-btn" style="flex: 1; padding: 14px; text-transform: uppercase; font-weight: bold; letter-spacing: 1px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.2); color: var(--text-muted);" onclick="globalResetAuth()">
+                        <i class='bx bx-arrow-back'></i> Back
+                    </button>
+                    <button id="final-login-btn" class="report-btn" style="flex: 2; padding: 14px; text-transform: uppercase; font-weight: bold; letter-spacing: 1px; background: rgba(0, 242, 96, 0.1); border: 1px solid var(--accent-green); color: var(--accent-green); box-shadow: 0 0 15px rgba(0,242,96,0.2);">
+                        <i class='bx bx-check-shield'></i> Authorize
+                    </button>
+                </div>
+            </div>  </div>
+            <style>
+                @keyframes sweep {
+                    0% { transform: translateX(-100%); }
+                    100% { transform: translateX(100%); }
+                }
+            </style>
+        </div>
+    </div>
+
+    <div class="app-container" id="app-shell" style="display: none; opacity: 0; transition: opacity 0.5s;">
+        
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar glass-panel">
+            <div class="brand">
+                <i class='bx bxl-codepen logo-icon'></i>
+                <h1>SMARTGUARD<span class="dot">.</span></h1>
+            </div>
+            
+            <div class="role-selector">
+                <p class="section-title">ACTIVE ROLE SYSTEM</p>
+                <button class="role-btn active" data-role="official">
+                    <i class='bx bx-radar'></i>
+                    <span>Command Center</span>
+                </button>
+                <button class="role-btn" data-role="worker">
+                    <i class='bx bx-broadcast'></i>
+                    <span>Frontline Worker</span>
+                </button>
+                <button class="role-btn" data-role="citizen">
+                    <i class='bx bx-user-circle'></i>
+                    <span>Citizen Portal</span>
+                </button>
+            </div>
+
+            <div class="language-dropdown" style="padding: 16px; border-top: 1px solid var(--glass-border);">
+                <p class="section-title" style="margin-bottom: 8px;"><i class='bx bx-globe'></i> GLOBAL LANGUAGE</p>
+                <select id="appLocale" style="width: 100%; padding: 10px; background: rgba(0,0,0,0.5); border: 1px dashed var(--glass-border); color: var(--primary); border-radius: 8px; font-size: 13px; font-weight: bold; outline: none; cursor: pointer; transition: 0.3s;" onchange="
+                    if(this.value === 'hi') {
+                        alert('Translation Engine: Hindi (हिंदी) Enabled.');
+                        
+                        // Translate Sidebar Roles
+                        var btns = document.querySelectorAll('.role-btn span');
+                        if(btns[0]) btns[0].innerText = 'नियंत्रण केंद्र';
+                        if(btns[1]) btns[1].innerText = 'कार्यकर्ता पोर्टल';
+                        if(btns[2]) btns[2].innerText = 'नागरिक पोर्टल';
+                        
+                        // Translate Main Screen Text (Safe DOM Traversal)
+                        var title = document.querySelector('.view-title');
+                        if(title) {
+                            if(title.innerText.includes('Command Center')) title.innerText = 'नियंत्रण केंद्र';
+                            if(title.innerText.includes('Field Operations')) title.innerText = 'फील्ड संचालन (Field)';
+                            if(title.innerText.includes('Community Portal')) title.innerText = 'नागरिक पोर्टल';
+                        }
+                        
+                        var headers = document.querySelectorAll('h3');
+                        headers.forEach(h => {
+                            if(h.innerText.includes('Your Community is Safe')) h.innerText = 'आपका क्षेत्र सुरक्षित है';
+                            if(h.innerText.includes('Public Accountability Track')) h.innerText = 'सार्वजनिक जवाबदेही (Accountability)';
+                            if(h.innerText.includes('Disease Prevention')) h.innerText = 'रोग निवारण केंद्र';
+                        });
+
+                        var textMuted = document.querySelectorAll('.text-muted, p');
+                        textMuted.forEach(p => {
+                            if(p.innerText.includes('Identify')) p.innerText = 'शिकायत यहाँ दर्ज करें।';
+                        });
+
+                        document.querySelectorAll('button').forEach(b => {
+                            if(b.innerText.includes('Log Hazard')) b.innerHTML = '<i class=\\\'bx bx-camera\\\'></i> रिपोर्ट दर्ज करें';
+                            if(b.innerText.includes('Send Issue to Nearby Worker')) b.innerHTML = '<i class=\\\'bx bx-send\\\'></i> कार्यकर्ता को भेजें';
+                            if(b.innerText.includes('Access Global Command Dashboard')) b.innerHTML = '<i class=\\\'bx bx-bar-chart-alt-2\\\'></i> नियंत्रण केंद्र पर जाएं';
+                            if(b.innerText.includes('AI Chatbot')) b.innerHTML = '<i class=\\\'bx bx-bot\\\'></i> एआई चैटबॉट (Chatbot)';
+                        });
+
+                        var inputs = document.querySelectorAll('input, textarea');
+                        inputs.forEach(i => {
+                            if(i.placeholder === 'Describe the hazard...') i.placeholder = 'शिकायत का विवरण बताएं...';
+                            if(i.placeholder === 'Location (e.g., Ward 4)') i.placeholder = 'स्थान (उदा: Ward 4)';
+                        });
+                        
+                        var scores = document.querySelectorAll('.citizen-score div');
+                        scores.forEach(s => {
+                            if(s.innerText.includes('Community Resolution Rate')) s.innerText = 'समाधान दर (Resolution Rate)';
+                        });
+
+                        document.querySelector('.section-title').innerText = 'आपकी भूमिका (ROLES)';
+                        
+                    } else {
+                        alert('Reloading UI interface to Default (English)...');
+                        window.location.reload();
+                    }
+                    this.style.borderColor = 'var(--primary)';
+                ">
+                    <option value="en">English (Default)</option>
+                    <option value="hi">हिंदी (Hindi)</option>
+                </select>
+            </div>
+
+            <div class="system-status">
+                <button id="logoutBtnPrimary" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; color: var(--text-muted); padding: 12px; width: 100%; cursor: pointer; font-size: 12px; margin-bottom: 16px; display: flex; justify-content: center; align-items: center; gap: 8px; transition: 0.3s; font-family: var(--font-body); text-transform: uppercase; letter-spacing: 1px;" onmouseover="this.style.color='#fff'; this.style.borderColor='rgba(255,255,255,0.3)';" onmouseout="this.style.color='var(--text-muted)'; this.style.borderColor='rgba(255,255,255,0.08)';">
+                    <i class='bx bx-power-off' style="font-size: 16px;"></i> Secure Log Out
+                </button>
+
+                <div class="status-indicator">
+                    <span class="ping"></span>
+                    <span>AI Engine: ONLINE</span>
+                </div>
+                <div class="status-indicator warning">
+                    <span class="ping ping-warning"></span>
+                    <span>3 Active SLA Breaches</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content" id="main-view">
+            <!-- Dynamic Content Injected Here -->
+        </main>
+        
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/data.js"></script>
+    <script src="js/ui-components.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>

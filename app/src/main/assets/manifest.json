@@ -1,0 +1,16 @@
+{
+  "name": "Aegis Civic Health",
+  "short_name": "Aegis",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#02040a",
+  "theme_color": "#00f2fe",
+  "description": "Premium Civic-Health Platform",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/3063/3063189.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
